@@ -1,0 +1,174 @@
+---
+import { Image } from 'astro:assets';
+import heroBlueprint from '../assets/hero-blueprint.jpg';
+import { HERO_TERMINAL_MODES, INSTALL_TABS, REPO_URL } from '../data/landing';
+
+const quickInstallCmd = INSTALL_TABS[0].command;
+const defaultMode = HERO_TERMINAL_MODES[0];
+---
+
+<section class="relative overflow-hidden blueprint-grid py-16 sm:py-24 lg:py-28">
+  <!-- Decorative schematic backdrop -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 opacity-30 [mask-image:radial-gradient(ellipse_at_65%_40%,black_25%,transparent_78%)]"
+  >
+    <Image
+      src={heroBlueprint}
+      alt=""
+      width={1600}
+      height={900}
+      loading="eager"
+      decoding="async"
+      class="h-full w-full object-cover object-center"
+    />
+  </div>
+
+  <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10">
+    <!-- Left Column: Value Proposition -->
+    <div class="lg:col-span-6">
+      <div class="flex flex-wrap items-center gap-2" data-hero-reveal>
+        <span class="rounded border hairline-signal bg-signal/10 px-2.5 py-1 font-mono text-xs text-signal">
+          Go 1.23+ CLI
+        </span>
+        <span class="rounded border hairline bg-surface/80 px-2.5 py-1 font-mono text-xs text-muted">
+          MIT Open Source
+        </span>
+        <span class="rounded border hairline bg-surface/80 px-2.5 py-1 font-mono text-xs text-verify">
+          Zero LLM API Keys
+        </span>
+      </div>
+
+      <h1
+        data-hero-reveal
+        class="mt-6 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]"
+      >
+        Compile any HTTP API into a production TypeScript MCP server.
+      </h1>
+
+      <p data-hero-reveal class="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+        Deterministic CLI that turns live URLs, OpenAPI/Swagger specs, or local JS/TS &amp; Go source code into modular Clean Architecture MCP servers with <code class="font-mono text-ink">stdio</code> and Streamable HTTP transports.
+      </p>
+
+      <div data-hero-reveal class="mt-8 flex flex-wrap items-center gap-3">
+        <a
+          href="#install"
+          class="inline-flex items-center justify-center rounded bg-signal px-5 py-2.5 text-sm font-semibold text-canvas hover:bg-signal/90 transition-colors"
+        >
+          Quick Start
+        </a>
+        <a
+          href={REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center rounded border hairline-strong bg-surface/70 px-5 py-2.5 text-sm font-semibold text-ink hover:border-signal hover:text-signal transition-colors"
+        >
+          View on GitHub
+        </a>
+      </div>
+
+      <!-- Inline copyable install bar -->
+      <div data-hero-reveal class="mt-7 rounded border hairline bg-terminal/95 p-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex min-w-0 items-center gap-2.5 overflow-x-auto code-scroll">
+            <span class="shrink-0 font-mono text-xs text-signal">$</span>
+            <code class="whitespace-nowrap font-mono text-xs text-ink/90">{quickInstallCmd}</code>
+          </div>
+          <button
+            type="button"
+            data-copy-btn
+            data-copy-text={quickInstallCmd}
+            class="shrink-0 rounded border hairline-strong bg-surface px-2.5 py-1 font-mono text-[11px] text-ink hover:border-signal hover:text-signal transition-colors"
+          >
+            Copy
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Animated CLI Terminal -->
+    <div class="lg:col-span-6" data-hero-terminal>
+      <div class="overflow-hidden rounded border hairline-strong bg-terminal shadow-2xl">
+        <!-- Terminal Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b hairline bg-surface/70 px-4 py-2.5">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-ink/20" aria-hidden="true"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-ink/20" aria-hidden="true"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-ink/20" aria-hidden="true"></span>
+            <span class="ml-2 font-mono text-[11px] text-muted">mcp-anything — zsh</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            {HERO_TERMINAL_MODES.map((mode, idx) => (
+              <button
+                type="button"
+                data-hero-mode-btn
+                data-mode-id={mode.id}
+                aria-pressed={idx === 0 ? 'true' : 'false'}
+                class:list={[
+                  'rounded px-2 py-0.5 font-mono text-[11px] transition-colors',
+                  idx === 0
+                    ? 'bg-signal/15 text-signal border border-signal/35'
+                    : 'text-muted hover:text-ink border border-transparent',
+                ]}
+              >
+                {mode.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              data-hero-replay
+              title="Replay CLI output"
+              class="ml-1 rounded border hairline px-2 py-0.5 font-mono text-[11px] text-muted hover:border-signal hover:text-signal transition-colors"
+            >
+              Replay
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal Body -->
+        <div class="min-h-[290px] p-5 font-mono text-xs leading-relaxed">
+          <div class="flex items-start gap-2 text-ink">
+            <span class="shrink-0 text-signal">$</span>
+            <code data-hero-cmd class="break-all font-semibold text-ink">{defaultMode.command}</code>
+          </div>
+
+          <div class="mt-4 space-y-2.5" data-hero-lines>
+            {defaultMode.lines.map((line) => (
+              <div data-terminal-line class="flex items-start gap-2.5">
+                <span
+                  class:list={[
+                    'shrink-0 w-20',
+                    line.tone === 'verify'
+                      ? 'text-verify'
+                      : line.tone === 'signal'
+                        ? 'text-signal'
+                        : line.tone === 'ink'
+                          ? 'text-ink'
+                          : 'text-muted',
+                  ]}
+                >
+                  {line.prefix}
+                </span>
+                <span class={line.tone === 'verify' ? 'text-verify' : 'text-ink/85'}>
+                  {line.text}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div class="mt-5 flex items-center gap-2 border-t hairline pt-3 text-[11px] text-muted">
+            <span class="inline-block h-2 w-2 rounded-full bg-verify" aria-hidden="true"></span>
+            <span>Ready: <code class="text-ink">stdio</code> + <code class="text-ink">Streamable HTTP (/mcp)</code></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script
+    type="application/json"
+    id="hero-terminal-data"
+    set:html={JSON.stringify(HERO_TERMINAL_MODES)}
+  />
+</section>

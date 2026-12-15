@@ -1,0 +1,103 @@
+---
+import { AGENT_FIRST_COMMANDS, INSTALL_TABS, REPO_URL } from '../data/landing';
+---
+
+<section id="install" class="border-t hairline py-20 sm:py-24">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="max-w-2xl">
+      <h2 class="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+        Install &amp; Quick Start
+      </h2>
+      <p class="mt-3 text-base text-muted leading-relaxed">
+        Install the prebuilt binary with SHA-256 verification, compile via Go 1.23+, or run the generated MCP server over Streamable HTTP.
+      </p>
+    </div>
+
+    <!-- Install Tabs -->
+    <div class="mt-10 rounded border hairline bg-terminal" data-install-tabs>
+      <div class="flex flex-wrap border-b hairline bg-surface/40" role="tablist" aria-label="Installation methods">
+        {INSTALL_TABS.map((tab, idx) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${tab.id}`}
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            aria-controls={`panel-${tab.id}`}
+            data-install-tab
+            data-tab-id={tab.id}
+            class:list={[
+              'px-4 py-3 font-mono text-xs transition-colors border-b-2',
+              idx === 0
+                ? 'border-signal text-signal bg-terminal'
+                : 'border-transparent text-muted hover:text-ink',
+            ]}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <div class="p-5 sm:p-6">
+        {INSTALL_TABS.map((tab, idx) => (
+          <div
+            role="tabpanel"
+            id={`panel-${tab.id}`}
+            aria-labelledby={`tab-${tab.id}`}
+            data-install-panel
+            data-panel-id={tab.id}
+            class={idx === 0 ? 'block' : 'hidden'}
+          >
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded border hairline bg-canvas p-4">
+              <pre class="overflow-x-auto font-mono text-xs sm:text-sm text-ink code-scroll"><code>{tab.command}</code></pre>
+              <button
+                type="button"
+                data-copy-btn
+                data-copy-text={tab.command}
+                class="shrink-0 self-start sm:self-auto rounded border hairline-strong bg-surface px-3 py-1.5 font-mono text-xs text-ink hover:border-signal hover:text-signal transition-colors"
+              >
+                Copy
+              </button>
+            </div>
+            <p class="mt-3 text-xs text-muted">{tab.note}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Agent-First Quick Start -->
+    <div class="mt-8 rounded border hairline bg-surface/40 p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-display text-lg font-semibold text-ink">
+            Agent-First Workflow (<code class="font-mono text-signal">scan</code> &rarr; curate IR &rarr; <code class="font-mono text-signal">generate</code> &rarr; <code class="font-mono text-signal">verify</code>)
+          </h3>
+          <p class="mt-1 text-sm text-muted">
+            Use deterministic <code class="font-mono text-ink">--json</code> output and canonical <code class="font-mono text-ink">mcp-anything.ir.json</code> so coding agents can enrich descriptions without hallucinating routes.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-copy-btn
+          data-copy-text={AGENT_FIRST_COMMANDS}
+          class="rounded border hairline-strong bg-terminal px-3 py-1.5 font-mono text-xs text-ink hover:border-signal hover:text-signal transition-colors"
+        >
+          Copy Workflow
+        </button>
+      </div>
+
+      <pre class="mt-4 overflow-x-auto rounded border hairline bg-terminal p-4 font-mono text-xs leading-relaxed text-ink/90 code-scroll"><code>{AGENT_FIRST_COMMANDS}</code></pre>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-muted">
+        <span>Requires Go 1.23+ only if building from source; generated servers target Node &gt;= 20.</span>
+        <a
+          href={REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-mono text-signal hover:underline"
+        >
+          Full CLI flags in README.md
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

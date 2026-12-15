@@ -1,0 +1,51 @@
+---
+import { getImage } from 'astro:assets';
+import ogCoverImg from '../assets/og-cover.jpg';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Mcp-Anything — Turn any HTTP API into a TypeScript MCP server',
+  description = 'Deterministic Go 1.23+ CLI (MIT, zero LLM API keys) that compiles live URLs, OpenAPI/Swagger specs, or local JS/TS & Go source code into Clean Architecture TypeScript MCP servers.',
+} = Astro.props;
+
+const optimizedOg = await getImage({ src: ogCoverImg, width: 1200, height: 675, format: 'webp' });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0D1014" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={optimizedOg.src} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={optimizedOg.src} />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <title>{title}</title>
+  </head>
+  <body class="min-h-screen bg-canvas text-ink selection:bg-signal/25 selection:text-ink">
+    <slot />
+  </body>
+</html>
