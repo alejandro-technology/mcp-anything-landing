@@ -1,59 +1,38 @@
 ---
-import { Image } from 'astro:assets';
-import heroBlueprint from '../assets/hero-blueprint.jpg';
 import { HERO_TERMINAL_MODES, INSTALL_TABS, REPO_URL } from '../data/landing';
 
 const quickInstallCmd = INSTALL_TABS[0].command;
 const defaultMode = HERO_TERMINAL_MODES[0];
 ---
 
-<section class="relative overflow-hidden blueprint-grid py-16 sm:py-24 lg:py-28">
-  <!-- Decorative schematic backdrop -->
-  <div
-    aria-hidden="true"
-    class="pointer-events-none absolute inset-0 opacity-30 [mask-image:radial-gradient(ellipse_at_65%_40%,black_25%,transparent_78%)]"
-  >
-    <Image
-      src={heroBlueprint}
-      alt=""
-      width={1600}
-      height={900}
-      loading="eager"
-      decoding="async"
-      class="h-full w-full object-cover object-center"
-    />
-  </div>
-
-  <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10">
-    <!-- Left Column: Value Proposition -->
-    <div class="lg:col-span-6">
-      <div class="flex flex-wrap items-center gap-2" data-hero-reveal>
-        <span class="rounded border hairline-signal bg-signal/10 px-2.5 py-1 font-mono text-xs text-signal">
-          Go 1.23+ CLI
-        </span>
-        <span class="rounded border hairline bg-surface/80 px-2.5 py-1 font-mono text-xs text-muted">
-          MIT Open Source
-        </span>
-        <span class="rounded border hairline bg-surface/80 px-2.5 py-1 font-mono text-xs text-verify">
-          Zero LLM API Keys
-        </span>
+<section class="relative overflow-hidden amber-glow pt-14 pb-20 sm:pt-20 sm:pb-28">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <!-- Centered Monumental Copy -->
+    <div class="mx-auto max-w-3xl text-center">
+      <div class="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border console-border-strong bg-surface/90 px-3.5 py-1.5" data-hero-reveal>
+        <span class="h-1.5 w-1.5 rounded-full bg-verify" aria-hidden="true"></span>
+        <span class="font-mono text-xs text-ink">Go 1.23+ CLI</span>
+        <span class="text-muted">·</span>
+        <span class="font-mono text-xs text-muted">MIT Open Source</span>
+        <span class="text-muted">·</span>
+        <span class="font-mono text-xs text-signal">Zero LLM API Keys</span>
       </div>
 
       <h1
         data-hero-reveal
-        class="mt-6 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]"
+        class="mt-7 font-display text-4xl font-extrabold tracking-tight text-ink sm:text-6xl sm:leading-[1.05]"
       >
         Compile any HTTP API into a production TypeScript MCP server.
       </h1>
 
-      <p data-hero-reveal class="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-        Deterministic CLI that turns live URLs, OpenAPI/Swagger specs, or local JS/TS &amp; Go source code into modular Clean Architecture MCP servers with <code class="font-mono text-ink">stdio</code> and Streamable HTTP transports.
+      <p data-hero-reveal class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+        Deterministic CLI turning live URLs, OpenAPI/Swagger specs, or local JS/TS &amp; Go source code into Clean Architecture MCP servers with <code class="font-mono text-ink">stdio</code> and Streamable HTTP transports.
       </p>
 
-      <div data-hero-reveal class="mt-8 flex flex-wrap items-center gap-3">
+      <div data-hero-reveal class="mt-8 flex flex-wrap items-center justify-center gap-3">
         <a
           href="#install"
-          class="inline-flex items-center justify-center rounded bg-signal px-5 py-2.5 text-sm font-semibold text-canvas hover:bg-signal/90 transition-colors"
+          class="inline-flex items-center justify-center rounded-lg bg-signal px-6 py-3 text-sm font-bold text-canvas hover:bg-amber-400 transition-colors"
         >
           Quick Start
         </a>
@@ -61,41 +40,24 @@ const defaultMode = HERO_TERMINAL_MODES[0];
           href={REPO_URL}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center justify-center rounded border hairline-strong bg-surface/70 px-5 py-2.5 text-sm font-semibold text-ink hover:border-signal hover:text-signal transition-colors"
+          class="inline-flex items-center justify-center rounded-lg border console-border-strong bg-surface px-6 py-3 text-sm font-semibold text-ink hover:border-signal hover:text-signal transition-colors"
         >
           View on GitHub
         </a>
       </div>
-
-      <!-- Inline copyable install bar -->
-      <div data-hero-reveal class="mt-7 rounded border hairline bg-terminal/95 p-3">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex min-w-0 items-center gap-2.5 overflow-x-auto code-scroll">
-            <span class="shrink-0 font-mono text-xs text-signal">$</span>
-            <code class="whitespace-nowrap font-mono text-xs text-ink/90">{quickInstallCmd}</code>
-          </div>
-          <button
-            type="button"
-            data-copy-btn
-            data-copy-text={quickInstallCmd}
-            class="shrink-0 rounded border hairline-strong bg-surface px-2.5 py-1 font-mono text-[11px] text-ink hover:border-signal hover:text-signal transition-colors"
-          >
-            Copy
-          </button>
-        </div>
-      </div>
     </div>
 
-    <!-- Right Column: Animated CLI Terminal -->
-    <div class="lg:col-span-6" data-hero-terminal>
-      <div class="overflow-hidden rounded border hairline-strong bg-terminal shadow-2xl">
-        <!-- Terminal Header -->
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b hairline bg-surface/70 px-4 py-2.5">
+    <!-- Full-Width 2-Pane Interactive Compiler Deck -->
+    <div
+      data-hero-terminal
+      class="mt-14 grid grid-cols-1 overflow-hidden rounded-xl border console-border-strong bg-terminal shadow-2xl lg:grid-cols-12"
+    >
+      <!-- Left Pane: Animated CLI Console -->
+      <div class="border-b console-border p-5 sm:p-6 lg:col-span-7 lg:border-r lg:border-b-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b console-border pb-3.5">
           <div class="flex items-center gap-2">
-            <span class="h-2.5 w-2.5 rounded-full bg-ink/20" aria-hidden="true"></span>
-            <span class="h-2.5 w-2.5 rounded-full bg-ink/20" aria-hidden="true"></span>
-            <span class="h-2.5 w-2.5 rounded-full bg-ink/20" aria-hidden="true"></span>
-            <span class="ml-2 font-mono text-[11px] text-muted">mcp-anything — zsh</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-signal/80" aria-hidden="true"></span>
+            <span class="font-mono text-xs text-muted">compiler-console</span>
           </div>
 
           <div class="flex items-center gap-1.5">
@@ -106,9 +68,9 @@ const defaultMode = HERO_TERMINAL_MODES[0];
                 data-mode-id={mode.id}
                 aria-pressed={idx === 0 ? 'true' : 'false'}
                 class:list={[
-                  'rounded px-2 py-0.5 font-mono text-[11px] transition-colors',
+                  'rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors',
                   idx === 0
-                    ? 'bg-signal/15 text-signal border border-signal/35'
+                    ? 'bg-signal/15 text-signal border border-signal/40'
                     : 'text-muted hover:text-ink border border-transparent',
                 ]}
               >
@@ -118,19 +80,17 @@ const defaultMode = HERO_TERMINAL_MODES[0];
             <button
               type="button"
               data-hero-replay
-              title="Replay CLI output"
-              class="ml-1 rounded border hairline px-2 py-0.5 font-mono text-[11px] text-muted hover:border-signal hover:text-signal transition-colors"
+              class="rounded-md border console-border px-2.5 py-1 font-mono text-[11px] text-muted hover:border-signal hover:text-signal transition-colors"
             >
               Replay
             </button>
           </div>
         </div>
 
-        <!-- Terminal Body -->
-        <div class="min-h-[290px] p-5 font-mono text-xs leading-relaxed">
-          <div class="flex items-start gap-2 text-ink">
+        <div class="mt-4 min-h-[250px] font-mono text-xs leading-relaxed">
+          <div class="flex items-start gap-2.5 text-ink">
             <span class="shrink-0 text-signal">$</span>
-            <code data-hero-cmd class="break-all font-semibold text-ink">{defaultMode.command}</code>
+            <code data-hero-cmd class="break-all font-semibold">{defaultMode.command}</code>
           </div>
 
           <div class="mt-4 space-y-2.5" data-hero-lines>
@@ -138,7 +98,7 @@ const defaultMode = HERO_TERMINAL_MODES[0];
               <div data-terminal-line class="flex items-start gap-2.5">
                 <span
                   class:list={[
-                    'shrink-0 w-20',
+                    'w-20 shrink-0',
                     line.tone === 'verify'
                       ? 'text-verify'
                       : line.tone === 'signal'
@@ -156,10 +116,53 @@ const defaultMode = HERO_TERMINAL_MODES[0];
               </div>
             ))}
           </div>
+        </div>
+      </div>
 
-          <div class="mt-5 flex items-center gap-2 border-t hairline pt-3 text-[11px] text-muted">
-            <span class="inline-block h-2 w-2 rounded-full bg-verify" aria-hidden="true"></span>
-            <span>Ready: <code class="text-ink">stdio</code> + <code class="text-ink">Streamable HTTP (/mcp)</code></span>
+      <!-- Right Pane: Live Output Telemetry & Quick Install -->
+      <div class="flex flex-col justify-between bg-surface/75 p-5 sm:p-6 lg:col-span-5">
+        <div>
+          <span class="font-mono text-[11px] text-signal">Compiled Server Profile</span>
+          <h2 class="mt-1 font-display text-lg font-bold text-ink">Production-Ready Output</h2>
+
+          <dl class="mt-4 space-y-2.5 border-t console-border pt-4 font-mono text-xs">
+            <div class="flex items-center justify-between">
+              <dt class="text-muted">Runtime</dt>
+              <dd class="text-ink">Node &gt;= 20 (ESM)</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="text-muted">Architecture</dt>
+              <dd class="text-ink">Clean Modular TS</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="text-muted">Validation</dt>
+              <dd class="text-ink">Zod v4 + native fetch</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="text-muted">Transports</dt>
+              <dd class="text-verify">stdio + Streamable HTTP</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="text-muted">Secrets</dt>
+              <dd class="text-verify">0 embedded (.env.example)</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="mt-6 rounded-lg border console-border bg-terminal p-3">
+          <div class="mb-1.5 flex items-center justify-between font-mono text-[11px] text-muted">
+            <span>Install (macOS / Linux)</span>
+            <button
+              type="button"
+              data-copy-btn
+              data-copy-text={quickInstallCmd}
+              class="rounded border console-border-strong bg-elevated px-2 py-0.5 text-[10px] text-ink hover:border-signal hover:text-signal transition-colors"
+            >
+              Copy
+            </button>
+          </div>
+          <div class="overflow-x-auto code-scroll">
+            <code class="whitespace-nowrap font-mono text-[11px] text-ink/90">$ {quickInstallCmd}</code>
           </div>
         </div>
       </div>

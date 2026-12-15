@@ -1,36 +1,55 @@
 ---
 import { WHY_PILLARS } from '../data/landing';
+
+const featuredPillars = WHY_PILLARS.slice(0, 2);
+const compactPillars = WHY_PILLARS.slice(2);
 ---
 
-<section id="why" class="border-t hairline py-20 sm:py-24">
+<section id="why" class="border-t console-border py-20 sm:py-24">
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
-    <div class="max-w-2xl">
-      <h2 class="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-        Why Mcp-Anything
-      </h2>
-      <p class="mt-3 text-base text-muted leading-relaxed">
-        Built as a deterministic Go compiler rather than a brittle prompt wrapper. Every generated server is structured for teams to own, audit, and extend.
-      </p>
+    <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div class="max-w-2xl">
+        <h2 class="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          Why Mcp-Anything
+        </h2>
+        <p class="mt-3 text-base leading-relaxed text-muted">
+          Engineered as a deterministic compiler for teams and autonomous coding agents—no fragile wrappers, no vendor lock-in.
+        </p>
+      </div>
+      <span class="font-mono text-xs text-signal">MIT License · Zero Dependencies Bloat</span>
     </div>
 
-    <div class="mt-12 grid grid-cols-1 border-t border-l hairline md:grid-cols-2 lg:grid-cols-3" data-reveal-group>
-      {WHY_PILLARS.map((pillar) => (
+    <!-- Asymmetric 12-Col Bento -->
+    <div class="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-12" data-reveal-group>
+      {featuredPillars.map((pillar) => (
         <article
           data-reveal-item
-          class="flex flex-col justify-between border-r border-b hairline bg-surface/40 p-6 sm:p-7 transition-colors hover:bg-surface/80"
+          class="flex flex-col justify-between rounded-xl border console-border-strong bg-surface p-7 lg:col-span-6 hover:border-signal/40 transition-colors"
         >
           <div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-xs text-signal">{pillar.tag}</span>
-            </div>
-            <h3 class="mt-3 font-display text-lg font-semibold text-ink">
-              {pillar.title}
-            </h3>
-            <p class="mt-2.5 text-sm leading-relaxed text-muted">
-              {pillar.description}
-            </p>
+            <code class="inline-block rounded-md border border-signal/30 bg-signal/10 px-2.5 py-1 font-mono text-xs text-signal">
+              {pillar.tag}
+            </code>
+            <h3 class="mt-4 font-display text-2xl font-bold text-ink">{pillar.title}</h3>
+            <p class="mt-3 text-sm leading-relaxed text-muted">{pillar.description}</p>
           </div>
-          <p class="mt-5 border-t hairline pt-3 font-mono text-xs text-ink/80">
+          <p class="mt-6 border-t console-border pt-4 font-mono text-xs text-verify">
+            {pillar.detail}
+          </p>
+        </article>
+      ))}
+
+      {compactPillars.map((pillar) => (
+        <article
+          data-reveal-item
+          class="flex flex-col justify-between rounded-xl border console-border bg-surface/65 p-6 sm:col-span-6 lg:col-span-3 hover:border-signal/35 transition-colors"
+        >
+          <div>
+            <span class="font-mono text-[11px] text-signal">{pillar.tag}</span>
+            <h3 class="mt-2.5 font-display text-lg font-bold text-ink">{pillar.title}</h3>
+            <p class="mt-2 text-xs leading-relaxed text-muted">{pillar.description}</p>
+          </div>
+          <p class="mt-4 border-t console-border pt-3 font-mono text-[11px] text-ink/80">
             {pillar.detail}
           </p>
         </article>

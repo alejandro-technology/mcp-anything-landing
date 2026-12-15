@@ -21,7 +21,7 @@ function initCopyButtons(): void {
           btn.classList.remove('border-verify', 'text-verify');
         }, 1600);
       } catch {
-        btn.textContent = 'Select & copy';
+        btn.textContent = 'Copy manually';
         window.setTimeout(() => {
           btn.textContent = original;
         }, 1600);
@@ -42,6 +42,7 @@ function initInstallTabs(): void {
       tab.classList.toggle('border-signal', active);
       tab.classList.toggle('text-signal', active);
       tab.classList.toggle('bg-terminal', active);
+      tab.classList.toggle('font-semibold', active);
       tab.classList.toggle('border-transparent', !active);
       tab.classList.toggle('text-muted', !active);
     });
@@ -57,6 +58,42 @@ function initInstallTabs(): void {
     tab.addEventListener('click', () => {
       const tabId = tab.dataset.tabId;
       if (tabId) activateTab(tabId);
+    });
+  });
+}
+
+function initFrameworkFilter(prefersReducedMotion: boolean): void {
+  const filterBtns = document.querySelectorAll<HTMLButtonElement>('[data-fw-filter]');
+  const cards = document.querySelectorAll<HTMLElement>('[data-fw-card]');
+  if (!filterBtns.length || !cards.length) return;
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.fwFilter ?? 'all';
+
+      filterBtns.forEach((b) => {
+        const active = b === btn;
+        b.setAttribute('aria-pressed', String(active));
+        b.classList.toggle('bg-signal', active);
+        b.classList.toggle('text-canvas', active);
+        b.classList.toggle('font-semibold', active);
+        b.classList.toggle('text-muted', !active);
+      });
+
+      const visibleCards: HTMLElement[] = [];
+      cards.forEach((card) => {
+        const match = target === 'all' || card.dataset.ecosystem === target;
+        card.classList.toggle('hidden', !match);
+        if (match) visibleCards.push(card);
+      });
+
+      if (!prefersReducedMotion && visibleCards.length) {
+        gsap.fromTo(
+          visibleCards,
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0, duration: 0.25, stagger: 0.03, ease: 'power2.out', clearProps: 'transform,opacity' },
+        );
+      }
     });
   });
 }
@@ -168,13 +205,7 @@ function initHeroTerminal(prefersReducedMotion: boolean): () => void {
     gsap.fromTo(
       lineEls,
       { opacity: 0, x: -8 },
-      {
-        opacity: 1,
-        x: 0,
-        duration: 0.32,
-        stagger: 0.16,
-        ease: 'power2.out',
-      },
+      { opacity: 1, x: 0, duration: 0.3, stagger: 0.15, ease: 'power2.out' },
     );
   };
 
@@ -187,7 +218,7 @@ function initHeroTerminal(prefersReducedMotion: boolean): () => void {
       btn.setAttribute('aria-pressed', String(active));
       btn.classList.toggle('bg-signal/15', active);
       btn.classList.toggle('text-signal', active);
-      btn.classList.toggle('border-signal/35', active);
+      btn.classList.toggle('border-signal/40', active);
       btn.classList.toggle('text-muted', !active);
       btn.classList.toggle('border-transparent', !active);
     });
@@ -200,7 +231,7 @@ function initHeroTerminal(prefersReducedMotion: boolean): () => void {
         row.className = 'flex items-start gap-2.5';
 
         const prefix = document.createElement('span');
-        prefix.className = `shrink-0 w-20 ${toneClass(line.tone)}`;
+        prefix.className = `w-20 shrink-0 ${toneClass(line.tone)}`;
         prefix.textContent = line.prefix;
 
         const text = document.createElement('span');
@@ -222,9 +253,7 @@ function initHeroTerminal(prefersReducedMotion: boolean): () => void {
     });
   });
 
-  replayBtn?.addEventListener('click', () => {
-    animateLines();
-  });
+  replayBtn?.addEventListener('click', () => animateLines());
 
   return animateLines;
 }
@@ -234,20 +263,20 @@ export function initLanding(): void {
 
   initCopyButtons();
   initInstallTabs();
+  initFrameworkFilter(prefersReducedMotion);
   initArchitectureExplorer(prefersReducedMotion);
   const playHeroTerminal = initHeroTerminal(prefersReducedMotion);
 
   const mm = gsap.matchMedia();
 
   mm.add('(prefers-reduced-motion: no-preference)', () => {
-    // 1. Hero staggered entrance + terminal line sequence
     const heroItems = gsap.utils.toArray<HTMLElement>('[data-hero-reveal]');
     if (heroItems.length) {
       gsap.from(heroItems, {
         opacity: 0,
         y: 18,
-        duration: 0.55,
-        stagger: 0.09,
+        duration: 0.52,
+        stagger: 0.08,
         ease: 'power2.out',
         clearProps: 'transform,opacity',
       });
@@ -258,24 +287,23 @@ export function initLanding(): void {
       gsap.from(heroTerminal, {
         opacity: 0,
         y: 22,
-        duration: 0.6,
-        delay: 0.15,
+        duration: 0.58,
+        delay: 0.14,
         ease: 'power2.out',
         clearProps: 'transform,opacity',
         onComplete: () => playHeroTerminal(),
       });
     }
 
-    // 2. Pipeline "How It Works": bidirectional scrubbed rail + per-step play/reverse
     const pipelineContainer = document.querySelector<HTMLElement>('[data-pipeline-container]');
     const pipelineProgress = document.querySelector<HTMLElement>('[data-pipeline-progress]');
     if (pipelineContainer && pipelineProgress) {
       gsap.to(pipelineProgress, {
-        scaleY: 1,
+        scaleX: 1,
         ease: 'none',
         scrollTrigger: {
           trigger: pipelineContainer,
-          start: 'top 72%',
+          start: 'top 78%',
           end: 'bottom 68%',
           scrub: 0.5,
         },
@@ -286,19 +314,18 @@ export function initLanding(): void {
     pipelineSteps.forEach((step) => {
       gsap.from(step, {
         opacity: 0,
-        x: -16,
-        duration: 0.45,
+        y: 18,
+        duration: 0.44,
         ease: 'power2.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: step,
-          start: 'top 82%',
+          start: 'top 85%',
           toggleActions: 'play none none reverse',
         },
       });
     });
 
-    // 3. Why & Sources / 9 Frameworks: bidirectional staggered reveals
     const revealGroups = gsap.utils.toArray<HTMLElement>('[data-reveal-group]');
     revealGroups.forEach((group) => {
       const items = group.querySelectorAll<HTMLElement>('[data-reveal-item]');
@@ -306,14 +333,14 @@ export function initLanding(): void {
 
       gsap.from(items, {
         opacity: 0,
-        y: 20,
-        duration: 0.45,
-        stagger: 0.07,
+        y: 18,
+        duration: 0.44,
+        stagger: 0.06,
         ease: 'power2.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: group,
-          start: 'top 82%',
+          start: 'top 84%',
           toggleActions: 'play none none reverse',
         },
       });
