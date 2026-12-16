@@ -1,5 +1,6 @@
 ---
 import { GENERATED_FILES } from '../data/landing';
+import { renderCodeLinesHtml } from '../utils/highlight';
 
 const initialFile = GENERATED_FILES[0];
 ---
@@ -11,7 +12,7 @@ const initialFile = GENERATED_FILES[0];
         What Gets Generated
       </h2>
       <p class="mt-3 text-base leading-relaxed text-muted">
-        Modular Clean Architecture TypeScript (<code class="font-mono text-ink">src/shared/</code> and <code class="font-mono text-ink">src/modules/&lt;group&gt;/&#123;domain,application,infrastructure&#125;</code>) with docked end-to-end verification.
+        The generated server is a clean, modular TypeScript project: configuration, MCP transport, and shared helpers stay separate from isolated feature modules, each split into domain, application, and infrastructure layers. Tidy path aliases are resolved automatically at build time, so imports stay simple and readable.
       </p>
     </div>
 
@@ -25,7 +26,7 @@ const initialFile = GENERATED_FILES[0];
           <span class="h-2.5 w-2.5 rounded-full bg-ink/20" aria-hidden="true"></span>
           <span class="ml-2 font-mono text-xs text-muted">my-api-mcp — Clean Architecture Workspace</span>
         </div>
-        <span class="font-mono text-[11px] text-verify">Node &gt;= 20 · ESM</span>
+        <span class="font-mono text-[11px] text-verify">Node &gt;= 20 · ESM · tsc-alias</span>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12">
@@ -58,27 +59,36 @@ const initialFile = GENERATED_FILES[0];
         </div>
 
         <!-- Code Pane -->
-        <div class="flex flex-col lg:col-span-7">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b console-border bg-surface/30 px-5 py-3">
-            <div class="flex items-center gap-2.5">
-              <span data-code-path class="font-mono text-xs font-semibold text-ink">
-                {initialFile.path}
-              </span>
-              <span data-code-layer class="rounded border border-signal/35 bg-signal/10 px-2 py-0.5 font-mono text-[11px] text-signal">
-                {initialFile.layer}
-              </span>
+        <div class="relative lg:col-span-7">
+          <div class="flex flex-col lg:absolute lg:inset-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b console-border bg-surface/30 px-5 py-3">
+              <div class="flex items-center gap-2.5">
+                <span data-code-path class="font-mono text-xs font-semibold text-ink">
+                  {initialFile.path}
+                </span>
+                <span data-code-layer class="rounded border border-signal/35 bg-signal/10 px-2 py-0.5 font-mono text-[11px] text-signal">
+                  {initialFile.layer}
+                </span>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <span data-code-lang class="font-mono text-[11px] text-muted">
+                  {initialFile.language}
+                </span>
+                <button type="button" data-copy-btn data-copy-text={initialFile.code} aria-label={`Copy ${initialFile.path}`} class="code-editor__copy">Copy</button>
+              </div>
             </div>
-            <span data-code-lang class="font-mono text-[11px] text-muted">
-              {initialFile.language}
-            </span>
-          </div>
 
-          <p data-code-summary class="border-b console-border bg-canvas/50 px-5 py-2.5 text-xs text-muted">
-            {initialFile.summary}
-          </p>
+            <p data-code-summary class="border-b console-border bg-canvas/50 px-5 py-2.5 text-xs text-muted">
+              {initialFile.summary}
+            </p>
 
-          <div data-code-pane class="flex-1 overflow-auto p-5 code-scroll max-h-[360px]">
-            <pre class="font-mono text-xs leading-relaxed text-ink/90"><code data-code-content>{initialFile.code}</code></pre>
+            <div data-code-pane class="h-[360px] min-h-0 p-3 lg:h-auto lg:flex-1">
+              <div class="code-editor h-full" data-dynamic-code-editor>
+                <div class="code-editor__body code-scroll" tabindex="0" aria-label={`${initialFile.path} code preview`}>
+                  <div class="code-editor__lines" data-code-content set:html={renderCodeLinesHtml(initialFile.code, initialFile.language)}></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

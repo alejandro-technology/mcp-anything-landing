@@ -1,5 +1,6 @@
 ---
 import { SOURCE_MODES, SUPPORTED_FRAMEWORKS } from '../data/landing';
+import CodeEditor from './CodeEditor.astro';
 ---
 
 <section id="sources" class="border-t console-border py-20 sm:py-24">
@@ -27,7 +28,7 @@ import { SOURCE_MODES, SUPPORTED_FRAMEWORKS } from '../data/landing';
             <h3 class="mt-3.5 font-display text-lg font-bold text-ink">{mode.title}</h3>
             <p class="mt-2 text-sm leading-relaxed text-muted">{mode.summary}</p>
           </div>
-          <pre class="mt-4 overflow-x-auto rounded-lg border console-border bg-terminal px-3.5 py-2.5 font-mono text-xs text-ink/90 code-scroll"><code>{mode.example}</code></pre>
+          <CodeEditor code={mode.example} filename="command.sh" language="shell" class="mt-4" />
         </article>
       ))}
     </div>

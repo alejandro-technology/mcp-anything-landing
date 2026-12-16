@@ -1,0 +1,41 @@
+---
+import { renderCodeLinesHtml } from '../utils/highlight';
+
+interface Props {
+  code: string;
+  filename: string;
+  language: string;
+  copyText?: string;
+  class?: string;
+}
+
+const { code, filename, language, copyText = code, class: className = '' } = Astro.props;
+---
+
+<div class={`code-editor ${className}`} data-code-editor>
+  <div class="code-editor__chrome">
+    <div class="flex items-center gap-2">
+      <span class="code-editor__dot bg-signal/80" aria-hidden="true"></span>
+      <span class="code-editor__dot bg-ink/25" aria-hidden="true"></span>
+      <span class="code-editor__dot bg-ink/25" aria-hidden="true"></span>
+      <span class="ml-2 truncate font-mono text-[11px] text-muted">{filename}</span>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+      <span class="rounded border border-signal/25 bg-signal/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-signal">
+        {language}
+      </span>
+      <button
+        type="button"
+        data-copy-btn
+        data-copy-text={copyText}
+        aria-label={`Copy ${filename}`}
+        class="code-editor__copy"
+      >
+        Copy
+      </button>
+    </div>
+  </div>
+  <div class="code-editor__body code-scroll" tabindex="0" aria-label={`${filename} code preview`}>
+    <div class="code-editor__lines" data-code-lines set:html={renderCodeLinesHtml(code, language)}></div>
+  </div>
+</div>

@@ -1,5 +1,6 @@
 ---
 import { PIPELINE_STAGES } from '../data/landing';
+import CodeEditor from './CodeEditor.astro';
 ---
 
 <section id="how-it-works" class="border-t console-border bg-surface/35 py-20 sm:py-24">
@@ -57,7 +58,7 @@ import { PIPELINE_STAGES } from '../data/landing';
           Preview route diffs with <code class="font-mono text-ink">--dry-run</code> and update without overwriting curated descriptions, instructions, annotations, or auth env vars.
         </p>
       </div>
-      <pre class="overflow-x-auto rounded-lg border console-border bg-canvas px-4 py-2.5 font-mono text-xs text-ink"><code>mcp-anything sync --local ./my-backend-api --ir ./mcp-anything.ir.json --dry-run --json</code></pre>
+      <CodeEditor code="mcp-anything sync --local ./my-backend-api --ir ./mcp-anything.ir.json --dry-run --json" filename="terminal" language="shell" class="lg:min-w-[28rem]" />
     </div>
   </div>
 </section>

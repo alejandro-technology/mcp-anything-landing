@@ -1,5 +1,6 @@
 ---
 import { AGENT_FIRST_COMMANDS, INSTALL_TABS, REPO_URL } from '../data/landing';
+import CodeEditor from './CodeEditor.astro';
 ---
 
 <section id="install" class="border-t console-border py-20 sm:py-24">
@@ -47,17 +48,7 @@ import { AGENT_FIRST_COMMANDS, INSTALL_TABS, REPO_URL } from '../data/landing';
             data-panel-id={tab.id}
             class={idx === 0 ? 'block' : 'hidden'}
           >
-            <div class="flex flex-col gap-3 rounded-lg border console-border bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
-              <pre class="overflow-x-auto font-mono text-xs sm:text-sm text-ink code-scroll"><code>{tab.command}</code></pre>
-              <button
-                type="button"
-                data-copy-btn
-                data-copy-text={tab.command}
-                class="shrink-0 self-start rounded-md border console-border-strong bg-elevated px-3 py-1.5 font-mono text-xs text-ink hover:border-signal hover:text-signal transition-colors sm:self-auto"
-              >
-                Copy
-              </button>
-            </div>
+            <CodeEditor code={tab.command} filename="install.sh" language="shell" />
             <p class="mt-3 text-center text-xs text-muted">{tab.note}</p>
           </div>
         ))}
@@ -85,10 +76,10 @@ import { AGENT_FIRST_COMMANDS, INSTALL_TABS, REPO_URL } from '../data/landing';
         </button>
       </div>
 
-      <pre class="mt-4 overflow-x-auto rounded-lg border console-border bg-terminal p-4 font-mono text-xs leading-relaxed text-ink/90 code-scroll"><code>{AGENT_FIRST_COMMANDS}</code></pre>
+      <CodeEditor code={AGENT_FIRST_COMMANDS} filename="agent-workflow.sh" language="shell" class="mt-4" />
 
       <div class="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-muted">
-        <span>Generated servers target Node &gt;= 20 ESM.</span>
+        <span>Generated servers target Node &gt;= 20 ESM with tsc-alias path-alias builds.</span>
         <a href={REPO_URL} target="_blank" rel="noopener noreferrer" class="font-mono text-signal hover:underline">
           Full CLI reference in README.md
         </a>

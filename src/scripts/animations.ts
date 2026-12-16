@@ -1,17 +1,19 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { GeneratedFileNode, HeroTerminalMode } from '../data/landing';
+import { renderCodeLinesHtml } from '../utils/highlight';
 
 gsap.registerPlugin(ScrollTrigger);
 
 function initCopyButtons(): void {
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-copy-btn]');
   buttons.forEach((btn) => {
+    btn.dataset.copyDefault = btn.textContent ?? 'Copy';
     btn.addEventListener('click', async () => {
       const text = btn.dataset.copyText;
       if (!text) return;
 
-      const original = btn.textContent ?? 'Copy';
+      const original = btn.dataset.copyDefault ?? 'Copy';
       try {
         await navigator.clipboard.writeText(text);
         btn.textContent = 'Copied';
@@ -28,6 +30,17 @@ function initCopyButtons(): void {
       }
     });
   });
+}
+
+function renderCodeLines(contentEl: HTMLElement, code: string, language: string): void {
+  contentEl.innerHTML = renderCodeLinesHtml(code, language);
+}
+
+function resetCopyButton(btn: HTMLButtonElement, text: string): void {
+  btn.dataset.copyText = text;
+  btn.dataset.copyDefault = 'Copy';
+  btn.textContent = 'Copy';
+  btn.classList.remove('border-verify', 'text-verify');
 }
 
 function initInstallTabs(): void {
@@ -120,6 +133,9 @@ function initArchitectureExplorer(prefersReducedMotion: boolean): void {
 
   if (!buttons.length || !pathEl || !layerEl || !langEl || !summaryEl || !contentEl || !paneEl) return;
 
+  const codeBodyEl = paneEl.querySelector<HTMLElement>('.code-editor__body');
+  const copyBtn = paneEl.closest('[data-arch-explorer]')?.querySelector<HTMLButtonElement>('[data-copy-btn]');
+
   const selectFile = (fileId: string) => {
     const file = fileMap.get(fileId);
     if (!file) return;
@@ -139,8 +155,9 @@ function initArchitectureExplorer(prefersReducedMotion: boolean): void {
       layerEl.textContent = file.layer;
       langEl.textContent = file.language;
       summaryEl.textContent = file.summary;
-      contentEl.textContent = file.code;
-      paneEl.scrollTop = 0;
+       renderCodeLines(contentEl, file.code, file.language);
+       if (copyBtn) resetCopyButton(copyBtn, file.code);
+       if (codeBodyEl) codeBodyEl.scrollTop = 0;
     };
 
     if (prefersReducedMotion) {

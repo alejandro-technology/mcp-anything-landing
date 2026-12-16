@@ -57,7 +57,7 @@ export const WHY_PILLARS: WhyPillar[] = [
     title: 'Production Clean Architecture',
     tag: 'domain / application / infrastructure',
     description:
-      'Every generated server is organized into isolated feature modules with strict TypeScript (Node >= 20, ESM), Zod v4 validation, and native fetch.',
+      'Every generated server is organized into config/, mcp/, shared/ layers and isolated feature modules with strict TypeScript (Node >= 20, ESM), path aliases, Zod v4 validation, and native fetch.',
     detail: 'No monolithic single-file endpoint dumps.',
   },
   {
@@ -97,7 +97,7 @@ export const WHY_PILLARS: WhyPillar[] = [
     title: 'Built-in Verification & Inspector',
     tag: 'verify + dev:inspect',
     description:
-      'Validate every generated server end-to-end with tsc --noEmit, tsc build, and live initialize + tools/list handshakes across both transports.',
+      'Validate every generated server end-to-end with tsc --noEmit, a tsc + tsc-alias build, and live initialize + tools/list handshakes across both transports.',
     detail: 'Debug interactively via npm run dev:inspect.',
   },
 ];
@@ -142,14 +142,14 @@ export const PIPELINE_STAGES: PipelineStage[] = [
   {
     step: '05',
     name: 'Generation',
-    summary: 'Renders modular Clean Architecture TypeScript with Zod v4 input schemas, native fetch clients, and dual MCP transports.',
-    artifact: 'src/modules/<group>/*',
-    commandHint: 'Strict ESM (NodeNext) targeting Node >= 20.',
+    summary: 'Renders modular Clean Architecture TypeScript with config/ + mcp/ + shared/ layers, feature modules, path aliases, Zod v4 input schemas, native fetch clients, and dual MCP transports.',
+    artifact: 'src/{config,mcp,shared,modules}/*',
+    commandHint: 'Strict ESM (NodeNext), Node >= 20, @/* aliases resolved by tsc-alias at build.',
   },
   {
     step: '06',
     name: 'Verify',
-    summary: 'Runs tsc --noEmit, compiles dist/, and executes live MCP initialize and tools/list handshakes over stdio and HTTP.',
+    summary: 'Runs tsc --noEmit, builds dist/ with tsc + tsc-alias, and executes live MCP initialize and tools/list handshakes over stdio and HTTP.',
     artifact: 'mcp-anything verify',
     commandHint: 'Inspect interactively anytime with npm run dev:inspect.',
   },
@@ -215,7 +215,16 @@ export interface GeneratedFileNode {
   id: string;
   path: string;
   label: string;
-  layer: 'Root' | 'Shared Domain' | 'Shared Infra' | 'Module Domain' | 'Module App' | 'Module Infra';
+  layer:
+    | 'Root'
+    | 'Config'
+    | 'MCP'
+    | 'Shared Domain'
+    | 'Shared App'
+    | 'Shared Infra'
+    | 'Module Domain'
+    | 'Module App'
+    | 'Module Infra';
   summary: string;
   language: 'json' | 'typescript' | 'dotenv';
   code: string;
@@ -227,36 +236,176 @@ export const GENERATED_FILES: GeneratedFileNode[] = [
     path: 'src/index.ts',
     label: 'src/index.ts',
     layer: 'Root',
-    summary: 'Composition root wiring module use cases, HTTP repositories, and stdio / Streamable HTTP transports.',
+    summary: 'Entrypoint bootstrapping config and composition, then starting stdio or Streamable HTTP transport.',
     language: 'typescript',
-    code: `import { PetUseCases } from './modules/pet/application/pet.use-cases.js';
-import { PetHttpRepository } from './modules/pet/infrastructure/pet.http.repository.js';
-import { PetMcpTools } from './modules/pet/infrastructure/pet.mcp.tools.js';
-import { loadConfig } from './shared/infrastructure/config.js';
-import { FetchHttpClient } from './shared/infrastructure/fetch-http.client.js';
-import { startHttpServer } from './shared/infrastructure/mcp/http.transport.js';
-import { createMcpServer } from './shared/infrastructure/mcp/server.factory.js';
-import { startStdioServer } from './shared/infrastructure/mcp/stdio.transport.js';
+    code: `import { createApp } from '@config/composition.js';
+import { loadConfig } from '@config/config.js';
+import { startHttpServer } from '@mcp/http.transport.js';
+import { startStdioServer } from '@mcp/stdio.transport.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
+  const { buildServer } = createApp(config);
+
+  if (config.mcpTransport === 'http') {
+    const running = await startHttpServer(buildServer, {
+      host: config.mcpHost,
+      port: config.mcpPort,
+    });
+    const shutdown = () => {
+      void running.close().finally(() => process.exit(0));
+    };
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+    return;
+  }
+
+  await startStdioServer(buildServer);
+}
+
+main().catch((err: unknown) => {
+  const message = err instanceof Error ? err.stack ?? err.message : String(err);
+  process.stderr.write(\`Fatal error starting MCP server: \${message}\\n\`);
+  process.exit(1);
+});`,
+  },
+  {
+    id: 'config-composition',
+    path: 'src/config/composition.ts',
+    label: 'src/config/composition.ts',
+    layer: 'Config',
+    summary: 'Composition root wiring shared HTTP client, module use cases, repositories, and MCP tool modules.',
+    language: 'typescript',
+    code: `import { createMcpServer } from '@mcp/server.factory.js';
+import { PetUseCases } from '@/modules/pet/application/pet.use-cases.js';
+import { PetHttpRepository } from '@/modules/pet/infrastructure/pet.http.repository.js';
+import { PetMcpTools } from '@/modules/pet/infrastructure/pet.mcp.tools.js';
+import { StoreUseCases } from '@/modules/store/application/store.use-cases.js';
+import { StoreHttpRepository } from '@/modules/store/infrastructure/store.http.repository.js';
+import { StoreMcpTools } from '@/modules/store/infrastructure/store.mcp.tools.js';
+import { FetchHttpClient, type AuthSchemeConfig } from '@shared/infrastructure/fetch-http.client.js';
+import type { AppConfig } from './config.js';
+
+const AUTH_SCHEMES: readonly AuthSchemeConfig[] = [
+  {
+    id: 'api_key',
+    type: 'apiKey',
+    in: 'header',
+    paramName: 'api_key',
+    envVar: 'PETSTORE_API_KEY',
+  },
+];
+
+// Composition root: cablea módulos Clean Architecture (domain -> application -> infrastructure).
+export function createApp(config: AppConfig) {
   const httpClient = new FetchHttpClient({
     baseUrl: config.apiBaseUrl,
     timeoutMs: config.apiTimeoutMs,
     authSchemes: AUTH_SCHEMES,
     authEnv: config.authEnv,
   });
+  const petModule = new PetMcpTools(new PetUseCases(new PetHttpRepository(httpClient)));
+  const storeModule = new StoreMcpTools(new StoreUseCases(new StoreHttpRepository(httpClient)));
+  const modules = [petModule, storeModule] as const;
 
-  const modules = [
-    new PetMcpTools(new PetUseCases(new PetHttpRepository(httpClient))),
-  ] as const;
+  return {
+    modules,
+    buildServer: () => createMcpServer(modules),
+  };
+}`,
+  },
+  {
+    id: 'config-config',
+    path: 'src/config/config.ts',
+    label: 'src/config/config.ts',
+    layer: 'Config',
+    summary: 'Zod-validated environment schema producing typed AppConfig with base URL, timeout, transport, and auth env.',
+    language: 'typescript',
+    code: `import { z } from 'zod';
 
-  const buildServer = () => createMcpServer(modules);
-  if (config.mcpTransport === 'http') {
-    await startHttpServer(buildServer, { host: config.mcpHost, port: config.mcpPort });
-    return;
+const envSchema = z.object({
+  API_BASE_URL: z.url().default('https://petstore3.swagger.io/api/v3'),
+  API_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  MCP_TRANSPORT: z.enum(['stdio', 'http']).default('stdio'),
+  MCP_HOST: z.string().min(1).default('127.0.0.1'),
+  MCP_PORT: z.coerce.number().int().min(0).max(65_535).default(3001),
+  // Credencial de autenticación inyectada por entorno (nunca embebida).
+  PETSTORE_API_KEY: z.string().optional(),
+});
+
+export interface AppConfig {
+  readonly apiBaseUrl: string;
+  readonly apiTimeoutMs: number;
+  readonly mcpTransport: 'stdio' | 'http';
+  readonly mcpHost: string;
+  readonly mcpPort: number;
+  readonly authEnv: Readonly<Record<string, string | undefined>>;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = envSchema.parse(env);
+  return {
+    apiBaseUrl: parsed.API_BASE_URL.replace(/\\/+$/, ''),
+    apiTimeoutMs: parsed.API_TIMEOUT_MS,
+    mcpTransport: parsed.MCP_TRANSPORT,
+    mcpHost: parsed.MCP_HOST,
+    mcpPort: parsed.MCP_PORT,
+    authEnv: {
+      PETSTORE_API_KEY: parsed.PETSTORE_API_KEY || undefined,
+    },
+  };
+}`,
+  },
+  {
+    id: 'mcp-server-factory',
+    path: 'src/mcp/server.factory.ts',
+    label: 'src/mcp/server.factory.ts',
+    layer: 'MCP',
+    summary: 'Creates a fresh McpServer per session with server metadata, instructions, and registered tool modules.',
+    language: 'typescript',
+    code: `import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpToolModule } from '@shared/domain/tool-module.port.js';
+import { SERVER_INSTRUCTIONS } from './instructions.js';
+
+export interface ServerMetadata {
+  readonly name: string;
+  readonly version: string;
+  readonly title: string;
+  readonly description: string;
+  readonly websiteUrl?: string;
+}
+
+export const SERVER_METADATA: ServerMetadata = {
+  name: 'petstore-mini-mcp',
+  version: '1.0.0',
+  title: 'Petstore Mini MCP',
+  description: 'MCP server de referencia sobre un subconjunto de Swagger Petstore v3.',
+  websiteUrl: 'https://swagger.io',
+};
+
+/**
+ * Crea una nueva instancia de McpServer con metadata, instructions y módulos registrados.
+ * En modo Streamable HTTP se invoca una vez por sesión para mantener aislamiento.
+ */
+export function createMcpServer(modules: readonly McpToolModule<McpServer>[]): McpServer {
+  const server = new McpServer(
+    {
+      name: SERVER_METADATA.name,
+      version: SERVER_METADATA.version,
+      title: SERVER_METADATA.title,
+      description: SERVER_METADATA.description,
+      ...(SERVER_METADATA.websiteUrl ? { websiteUrl: SERVER_METADATA.websiteUrl } : {}),
+    },
+    {
+      instructions: SERVER_INSTRUCTIONS,
+    },
+  );
+
+  for (const mod of modules) {
+    mod.register(server);
   }
-  await startStdioServer(buildServer);
+
+  return server;
 }`,
   },
   {
@@ -264,24 +413,99 @@ async function main(): Promise<void> {
     path: 'src/shared/domain/http-client.port.ts',
     label: 'src/shared/domain/http-client.port.ts',
     layer: 'Shared Domain',
-    summary: 'Framework-agnostic HTTP port and typed ApiError contract shared across all feature modules.',
+    summary: 'Framework-agnostic HTTP port, typed request/response contracts, and normalized ApiError kinds.',
     language: 'typescript',
-    code: `export interface HttpRequestOptions {
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
-  path: string;
-  query?: Record<string, unknown>;
-  headers?: Record<string, string>;
-  body?: unknown;
+    code: `/**
+ * Puerto de salida HTTP compartido por todos los módulos.
+ * Dominio puro: sin dependencias de fetch, node:http ni del SDK MCP.
+ */
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
+
+export type BodyContentType = 'application/json' | 'multipart/form-data' | 'application/x-www-form-urlencoded';
+
+/**
+ * Valor permitido en parámetros de query: primitivos, arrays, objetos/records o unknown
+ * (p. ej. esquemas \`z.unknown()\` o \`z.record(z.string(), z.unknown())\`).
+ */
+export type QueryValue = unknown;
+
+export interface HttpRequest {
+  readonly method: HttpMethod;
+  /** Ruta ya interpolada y escapada (encodeURIComponent) relativa a API_BASE_URL. */
+  readonly path: string;
+  readonly query?: Readonly<Record<string, QueryValue>>;
+  readonly headers?: Readonly<Record<string, unknown>>;
+  readonly body?: unknown;
+  readonly contentType?: BodyContentType;
+  readonly accept?: string;
+  /** Ids de AuthScheme (IR \`authIds\`) que deben aplicarse a la petición. */
+  readonly auth?: readonly string[];
 }
 
 export interface HttpResponse<T = unknown> {
-  status: number;
-  data: T;
-  headers: Headers;
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly data: T;
+}
+
+export type ApiErrorKind = 'http' | 'timeout' | 'network' | 'auth' | 'config';
+
+/** Error normalizado y seguro para devolver al LLM (detalle acotado). */
+export class ApiError extends Error {
+  override readonly name = 'ApiError';
+
+  constructor(
+    readonly kind: ApiErrorKind,
+    message: string,
+    readonly status?: number,
+    readonly detail?: string,
+  ) {
+    super(message);
+  }
 }
 
 export interface HttpClientPort {
-  request<T = unknown>(options: HttpRequestOptions): Promise<HttpResponse<T>>;
+  request<T = unknown>(req: HttpRequest): Promise<HttpResponse<T>>;
+}`,
+  },
+  {
+    id: 'shared-app',
+    path: 'src/shared/application/run-use-case.ts',
+    label: 'src/shared/application/run-use-case.ts',
+    layer: 'Shared App',
+    summary: 'Shared use-case runner normalizing outputs and ApiError failures into bounded ToolOutput results.',
+    language: 'typescript',
+    code: `import { ApiError } from '@shared/domain/http-client.port.js';
+import type { ToolOutput } from '@shared/domain/tool-module.port.js';
+
+/** Límite de caracteres devueltos al LLM por llamada (evita payloads excesivos). */
+export const MAX_OUTPUT_CHARS = 25_000;
+
+export function truncate(text: string, max: number = MAX_OUTPUT_CHARS): string {
+  if (text.length <= max) return text;
+  return \`\${text.slice(0, max)}\\n… [truncado: \${text.length - max} caracteres omitidos]\`;
+}
+
+export function formatData(data: unknown): string {
+  if (data === undefined || data === null || data === '') return 'OK (sin contenido)';
+  if (typeof data === 'string') return truncate(data);
+  return truncate(JSON.stringify(data, null, 2));
+}
+
+/** Ejecuta una operación y normaliza su resultado/errores como ToolOutput. */
+export async function runUseCase(operation: () => Promise<unknown>): Promise<ToolOutput> {
+  try {
+    return { isError: false, text: formatData(await operation()) };
+  } catch (err) {
+    if (err instanceof ApiError) {
+      const status = err.status !== undefined ? \` (HTTP \${err.status})\` : '';
+      const detail = err.detail ? \`\\n\${truncate(err.detail, 2_000)}\` : '';
+      return { isError: true, text: \`Error \${err.kind}\${status}: \${err.message}\${detail}\` };
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    return { isError: true, text: \`Error inesperado: \${truncate(message, 2_000)}\` };
+  }
 }`,
   },
   {
@@ -289,33 +513,203 @@ export interface HttpClientPort {
     path: 'src/shared/infrastructure/fetch-http.client.ts',
     label: 'src/shared/infrastructure/fetch-http.client.ts',
     layer: 'Shared Infra',
-    summary: 'Zero-dependency native Node >= 20 fetch adapter injecting auth headers from environment variables.',
+    summary: 'Native Node >= 20 fetch adapter with query/body encoding, timeouts, and env-based auth injection.',
     language: 'typescript',
-    code: `import type { HttpClientPort, HttpRequestOptions, HttpResponse } from '../domain/http-client.port.js';
+    code: `import {
+  ApiError,
+  type HttpClientPort,
+  type HttpRequest,
+  type HttpResponse,
+} from '@shared/domain/http-client.port.js';
 
+export interface AuthSchemeConfig {
+  readonly id: string;
+  readonly type: 'bearer' | 'apiKey' | 'basic' | 'customHeader';
+  readonly in?: 'header' | 'query';
+  readonly paramName?: string;
+  readonly scheme?: string;
+  readonly envVar: string;
+}
+
+export interface FetchHttpClientOptions {
+  readonly baseUrl: string;
+  readonly timeoutMs: number;
+  readonly authSchemes: readonly AuthSchemeConfig[];
+  readonly authEnv: Readonly<Record<string, string | undefined>>;
+}
+
+/**
+ * Implementación de HttpClientPort sobre fetch nativo de Node >= 20.
+ * Aplica credenciales desde variables de entorno sin embeber secretos.
+ */
 export class FetchHttpClient implements HttpClientPort {
-  constructor(private readonly options: FetchHttpClientOptions) {}
+  private readonly baseUrl: string;
+  private readonly timeoutMs: number;
+  private readonly authById: ReadonlyMap<string, AuthSchemeConfig>;
+  private readonly authEnv: Readonly<Record<string, string | undefined>>;
 
-  async request<T = unknown>(req: HttpRequestOptions): Promise<HttpResponse<T>> {
-    const url = new URL(req.path, this.options.baseUrl);
-    const headers = new Headers(req.headers);
+  constructor(options: FetchHttpClientOptions) {
+    this.baseUrl = options.baseUrl.replace(/\\/+$/, '');
+    this.timeoutMs = options.timeoutMs;
+    this.authById = new Map(options.authSchemes.map((s) => [s.id, s]));
+    this.authEnv = options.authEnv;
+  }
 
-    for (const scheme of this.options.authSchemes) {
-      const secret = this.options.authEnv[scheme.envVar];
-      if (secret && scheme.in === 'header') {
-        headers.set(scheme.paramName, secret);
+  async request<T = unknown>(req: HttpRequest): Promise<HttpResponse<T>> {
+    const normalizedPath = req.path.startsWith('/') ? req.path : \`/\${req.path}\`;
+    const url = new URL(\`\${this.baseUrl}\${normalizedPath}\`);
+
+    if (req.query) {
+      for (const [key, value] of Object.entries(req.query)) {
+        if (value === undefined || value === null) continue;
+        if (Array.isArray(value)) {
+          for (const item of value) {
+            if (item === undefined || item === null) continue;
+            url.searchParams.append(key, typeof item === 'object' ? JSON.stringify(item) : String(item));
+          }
+        } else if (typeof value === 'object') {
+          for (const [nestedKey, nestedValue] of Object.entries(value as Record<string, unknown>)) {
+            if (nestedValue === undefined || nestedValue === null) continue;
+            if (Array.isArray(nestedValue)) {
+              for (const item of nestedValue) {
+                if (item === undefined || item === null) continue;
+                url.searchParams.append(nestedKey, typeof item === 'object' ? JSON.stringify(item) : String(item));
+              }
+            } else {
+              url.searchParams.set(
+                nestedKey,
+                typeof nestedValue === 'object' ? JSON.stringify(nestedValue) : String(nestedValue),
+              );
+            }
+          }
+        } else {
+          url.searchParams.set(key, String(value));
+        }
       }
     }
 
-    const res = await fetch(url, {
-      method: req.method,
-      headers,
-      body: req.body !== undefined ? JSON.stringify(req.body) : undefined,
-      signal: AbortSignal.timeout(this.options.timeoutMs),
+    const headers = new Headers();
+    if (req.accept) {
+      headers.set('Accept', req.accept);
+    }
+    if (req.headers) {
+      for (const [key, value] of Object.entries(req.headers)) {
+        if (value === undefined || value === null) continue;
+        headers.set(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+      }
+    }
+
+    this.applyAuth(req.auth ?? [], url, headers);
+
+    let body: string | undefined;
+    if (req.body !== undefined) {
+      const contentType = req.contentType ?? 'application/json';
+      if (contentType === 'application/json') {
+        headers.set('Content-Type', 'application/json');
+        body = JSON.stringify(req.body);
+      } else if (contentType === 'application/x-www-form-urlencoded') {
+        headers.set('Content-Type', 'application/x-www-form-urlencoded');
+        const params = new URLSearchParams();
+        if (typeof req.body === 'object' && req.body !== null) {
+          for (const [k, v] of Object.entries(req.body as Record<string, unknown>)) {
+            if (v !== undefined && v !== null) params.set(k, String(v));
+          }
+        }
+        body = params.toString();
+      } else {
+        headers.set('Content-Type', contentType);
+        body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+      }
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: req.method,
+        headers,
+        body,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new ApiError('timeout', \`Timeout tras \${this.timeoutMs}ms llamando a \${req.method} \${normalizedPath}\`);
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      throw new ApiError('network', \`Error de red llamando a \${req.method} \${normalizedPath}: \${message}\`);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const rawText = await response.text();
+    const responseHeaders: Record<string, string> = {};
+    response.headers.forEach((value, key) => {
+      responseHeaders[key] = value;
     });
 
-    const data = (await res.json()) as T;
-    return { status: res.status, data, headers: res.headers };
+    if (!response.ok) {
+      throw new ApiError(
+        'http',
+        \`\${req.method} \${normalizedPath} respondió \${response.status} \${response.statusText}\`,
+        response.status,
+        rawText || undefined,
+      );
+    }
+
+    let data: unknown = rawText;
+    const respType = response.headers.get('content-type') ?? '';
+    if (rawText.length === 0) {
+      data = undefined;
+    } else if (respType.includes('application/json') || respType.includes('+json')) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = rawText;
+      }
+    }
+
+    return {
+      status: response.status,
+      headers: responseHeaders,
+      data: data as T,
+    };
+  }
+
+  private applyAuth(authIds: readonly string[], url: URL, headers: Headers): void {
+    for (const id of authIds) {
+      const scheme = this.authById.get(id);
+      if (!scheme) continue;
+      const secret = this.authEnv[scheme.envVar];
+      if (!secret) continue;
+
+      switch (scheme.type) {
+        case 'bearer': {
+          const headerName = scheme.paramName || 'Authorization';
+          const prefix = scheme.scheme || 'Bearer';
+          headers.set(headerName, \`\${prefix} \${secret}\`);
+          break;
+        }
+        case 'basic': {
+          const headerName = scheme.paramName || 'Authorization';
+          const encoded = secret.includes(':') ? Buffer.from(secret).toString('base64') : secret;
+          headers.set(headerName, \`Basic \${encoded}\`);
+          break;
+        }
+        case 'apiKey':
+        case 'customHeader': {
+          const paramName = scheme.paramName;
+          if (!paramName) break;
+          if (scheme.in === 'query') {
+            url.searchParams.set(paramName, secret);
+          } else {
+            headers.set(paramName, scheme.scheme ? \`\${scheme.scheme} \${secret}\` : secret);
+          }
+          break;
+        }
+      }
+    }
   }
 }`,
   },
@@ -329,41 +723,69 @@ export class FetchHttpClient implements HttpClientPort {
     code: `import { z } from 'zod';
 
 export const findPetsByStatusSchema = z.object({
-  status: z
-    .enum(['available', 'pending', 'sold'])
-    .default('available')
-    .optional()
-    .describe('Status values that need to be considered for filter'),
+  status: z.enum(['available', 'pending', 'sold']).default('available').optional().describe('Status values that need to be considered for filter'),
 });
 export type FindPetsByStatusInput = z.infer<typeof findPetsByStatusSchema>;
 
 export const getPetByIdSchema = z.object({
   pet_id: z.number().int().min(1).describe('ID of pet to return'),
 });
-export type GetPetByIdInput = z.infer<typeof getPetByIdSchema>;`,
+export type GetPetByIdInput = z.infer<typeof getPetByIdSchema>;
+
+export const addPetSchema = z.object({
+  body: z.object({
+    id: z.number().int().optional(),
+    name: z.string().min(1),
+    photoUrls: z.array(z.string()),
+    status: z.enum(['available', 'pending', 'sold']).optional().describe('pet status in the store'),
+  }).describe('Create a new pet in the store'),
+});
+export type AddPetInput = z.infer<typeof addPetSchema>;
+
+export const deletePetSchema = z.object({
+  api_key: z.string().optional(),
+  pet_id: z.number().int().describe('Pet id to delete'),
+});
+export type DeletePetInput = z.infer<typeof deletePetSchema>;`,
   },
   {
     id: 'module-app',
     path: 'src/modules/pet/application/pet.use-cases.ts',
     label: 'src/modules/pet/application/pet.use-cases.ts',
     layer: 'Module App',
-    summary: 'Pure application use cases decoupled from fetch and the MCP SDK.',
+    summary: 'Pure application use cases delegating to repository ports via shared runUseCase, decoupled from fetch and the MCP SDK.',
     language: 'typescript',
-    code: `import type { ToolOutput } from '../../../shared/domain/tool-module.port.js';
+    code: `import { runUseCase } from '@shared/application/run-use-case.js';
+import type { ToolOutput } from '@shared/domain/tool-module.port.js';
 import type { PetRepositoryPort } from '../domain/pet.repository.port.js';
-import type { FindPetsByStatusInput, GetPetByIdInput } from '../domain/pet.schemas.js';
+import type {
+  FindPetsByStatusInput,
+  GetPetByIdInput,
+  AddPetInput,
+  DeletePetInput,
+} from '../domain/pet.schemas.js';
 
+/**
+ * Casos de uso del módulo \`pet\`.
+ * Desacoplados de \`fetch\` y de \`@modelcontextprotocol/sdk\`.
+ */
 export class PetUseCases {
-  constructor(private readonly repo: PetRepositoryPort) {}
+  constructor(private readonly repository: PetRepositoryPort) {}
 
-  async findPetsByStatus(input: FindPetsByStatusInput): Promise<ToolOutput> {
-    const pets = await this.repo.findByStatus(input);
-    return { text: JSON.stringify(pets, null, 2) };
+  findPetsByStatus(input: FindPetsByStatusInput): Promise<ToolOutput> {
+    return runUseCase(() => this.repository.findPetsByStatus(input));
   }
 
-  async getPetById(input: GetPetByIdInput): Promise<ToolOutput> {
-    const pet = await this.repo.getById(input);
-    return { text: JSON.stringify(pet, null, 2) };
+  getPetById(input: GetPetByIdInput): Promise<ToolOutput> {
+    return runUseCase(() => this.repository.getPetById(input));
+  }
+
+  addPet(input: AddPetInput): Promise<ToolOutput> {
+    return runUseCase(() => this.repository.addPet(input));
+  }
+
+  deletePet(input: DeletePetInput): Promise<ToolOutput> {
+    return runUseCase(() => this.repository.deletePet(input));
   }
 }`,
   },
@@ -375,18 +797,28 @@ export class PetUseCases {
     summary: 'Registers normalized snake_case MCP tools with explicit readOnlyHint, destructiveHint, and idempotentHint annotations.',
     language: 'typescript',
     code: `import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { findPetsByStatusSchema, getPetByIdSchema } from '../domain/pet.schemas.js';
+import { toCallToolResult } from '@mcp/tool-result.mapper.js';
+import type { McpToolModule } from '@shared/domain/tool-module.port.js';
+import type { PetUseCases } from '../application/pet.use-cases.js';
+import {
+  findPetsByStatusSchema,
+  getPetByIdSchema,
+  addPetSchema,
+  deletePetSchema,
+} from '../domain/pet.schemas.js';
 
-export class PetMcpTools {
+export class PetMcpTools implements McpToolModule<McpServer> {
   readonly group = 'pet';
-  readonly toolNames = ['find_pets_by_status', 'get_pet_by_id'] as const;
+  readonly toolNames = ['find_pets_by_status', 'get_pet_by_id', 'add_pet', 'delete_pet'] as const;
+
+  constructor(private readonly useCases: PetUseCases) {}
 
   register(server: McpServer): void {
     server.registerTool(
       'find_pets_by_status',
       {
         title: 'Finds Pets by status.',
-        description: 'GET /pet/findByStatus — Finds Pets by status.',
+        description: 'GET /pet/findByStatus — Finds Pets by status. Multiple status values can be provided with comma separated strings.',
         inputSchema: findPetsByStatusSchema,
         annotations: {
           readOnlyHint: true,
@@ -397,6 +829,51 @@ export class PetMcpTools {
       },
       async (args) => toCallToolResult(await this.useCases.findPetsByStatus(args)),
     );
+    server.registerTool(
+      'get_pet_by_id',
+      {
+        title: 'Find pet by ID.',
+        description: 'GET /pet/{petId} — Returns a single pet.',
+        inputSchema: getPetByIdSchema,
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      },
+      async (args) => toCallToolResult(await this.useCases.getPetById(args)),
+    );
+    server.registerTool(
+      'add_pet',
+      {
+        title: 'Add a new pet to the store.',
+        description: 'POST /pet — Add a new pet to the store.',
+        inputSchema: addPetSchema,
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: true,
+        },
+      },
+      async (args) => toCallToolResult(await this.useCases.addPet(args)),
+    );
+    server.registerTool(
+      'delete_pet',
+      {
+        title: 'Deletes a pet.',
+        description: 'DELETE /pet/{petId} — Delete a pet.',
+        inputSchema: deletePetSchema,
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      },
+      async (args) => toCallToolResult(await this.useCases.deletePet(args)),
+    );
   }
 }`,
   },
@@ -405,18 +882,21 @@ export class PetMcpTools {
     path: '.env.example',
     label: '.env.example',
     layer: 'Root',
-    summary: 'Explicit environment contract for API base URL, transport mode, and authentication credentials.',
+    summary: 'Environment contract for API base URL, timeout, transport mode, host/port, and auth credentials.',
     language: 'dotenv',
-    code: `# Target HTTP API configuration
+    code: `# URL base de la API destino (default detectado del spec).
 API_BASE_URL=https://petstore3.swagger.io/api/v3
-API_TIMEOUT_MS=15000
+# Timeout por petición HTTP a la API, en milisegundos.
+API_TIMEOUT_MS=30000
 
-# MCP transport: stdio (default) | http
+# Transporte MCP: stdio (default, clientes locales/IDEs) | http (Streamable HTTP en /mcp).
 MCP_TRANSPORT=stdio
+# Solo para MCP_TRANSPORT=http. MCP_PORT=0 elige un puerto efímero libre.
 MCP_HOST=127.0.0.1
 MCP_PORT=3001
 
-# Authentication (never embedded in generated code)
+# Autenticación (nunca se escriben credenciales en el código generado).
+# api_key (apiKey en header "api_key") — usado por: get_inventory
 PETSTORE_API_KEY=`,
   },
   {
@@ -424,25 +904,75 @@ PETSTORE_API_KEY=`,
     path: 'package.json',
     label: 'package.json',
     layer: 'Root',
-    summary: 'ESM package with @modelcontextprotocol/sdk, Zod v4, TypeScript, and dev:inspect for MCP Inspector.',
+    summary: 'ESM package with tsc + tsc-alias build, typecheck, dev:inspect, and pinned MCP SDK, Zod v4, TypeScript, tsx deps.',
     language: 'json',
     code: `{
-  "name": "my-api-mcp",
+  "name": "petstore-mini-mcp",
   "version": "1.0.0",
+  "description": "MCP server de referencia sobre un subconjunto de Swagger Petstore v3.",
+  "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "bin": {
+    "petstore-mini-mcp": "dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
+    "dev": "tsx src/index.ts",
+    "dev:inspect": "npx -y @modelcontextprotocol/inspector npx tsx src/index.ts",
     "start": "node dist/index.js",
     "start:http": "MCP_TRANSPORT=http node dist/index.js",
-    "dev": "tsx src/index.ts",
-    "dev:inspect": "npx -y @modelcontextprotocol/inspector npx tsx src/index.ts"
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "tsc-alias": "^1.8.16",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
   }
+}`,
+  },
+  {
+    id: 'tsconfig',
+    path: 'tsconfig.json',
+    label: 'tsconfig.json',
+    layer: 'Root',
+    summary: 'Strict NodeNext ESM config with @/*, @config/*, @mcp/*, and @shared/* path aliases resolved by tsc-alias on build.',
+    language: 'json',
+    code: `{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "rootDir": "src",
+    "outDir": "dist",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@config/*": ["./src/config/*"],
+      "@mcp/*": ["./src/mcp/*"],
+      "@shared/*": ["./src/shared/*"]
+    },
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": false,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "declaration": false,
+    "sourceMap": true
+  },
+  "include": ["src/**/*.ts"]
 }`,
   },
 ];
