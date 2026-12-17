@@ -114,14 +114,14 @@ export const PIPELINE_STAGES: PipelineStage[] = [
   {
     step: '01',
     name: 'Source',
-    summary: 'Point the CLI at a live HTTP URL, an OpenAPI/Swagger spec, or local JS/TS or Go source code.',
+    summary: 'Point the CLI at a live HTTP URL, an OpenAPI/Swagger spec, or local JS/TS, Go, C#, or Java source code.',
     artifact: '--http | --spec | --local',
     commandHint: 'Accepts live URLs, JSON/YAML specs, or local repositories.',
   },
   {
     step: '02',
     name: 'Discovery',
-    summary: 'Resolves OpenAPI 3.0/3.1 & Swagger 2.0 specs (including HTML docs) or parses 9 frameworks via pure-Go AST.',
+    summary: 'Resolves OpenAPI 3.0/3.1 & Swagger 2.0 specs (including HTML docs) or parses 11 frameworks via pure-Go AST.',
     artifact: 'AST + OpenAPI Engine',
     commandHint: 'Zero Node or CGo runtime required during --local scanning.',
   },
@@ -181,7 +181,7 @@ export const SOURCE_MODES: SourceMode[] = [
     flag: '--local <dir>',
     title: 'Pure-Go AST Source Analysis',
     summary:
-      'Scans local JS/TS and Go repositories statically without Swagger, Node, or CGo installed—extracting routes, params, and DTOs.',
+      'Scans local JS/TS, Go, C#, and Java repositories statically without Swagger, Node, .NET, JVM, or CGo installed—extracting routes, params, and DTOs.',
     example: 'mcp-anything generate --local ./my-backend-api --base-url http://localhost:3000 --out ./my-api-mcp',
   },
   {
@@ -195,7 +195,7 @@ export const SOURCE_MODES: SourceMode[] = [
 
 export interface FrameworkItem {
   name: string;
-  ecosystem: 'JS / TypeScript' | 'Go';
+  ecosystem: 'JS / TypeScript' | 'Go' | 'C# / .NET' | 'Java';
   signals: string;
 }
 
@@ -209,6 +209,8 @@ export const SUPPORTED_FRAMEWORKS: FrameworkItem[] = [
   { name: 'Echo', ecosystem: 'Go', signals: 'Group(), route methods, Bind() structs' },
   { name: 'Fiber', ecosystem: 'Go', signals: 'Group(), BodyParser / QueryParser structs' },
   { name: 'Chi', ecosystem: 'Go', signals: 'Route(), Mount(), URLParam extraction' },
+  { name: 'ASP.NET Core', ecosystem: 'C# / .NET', signals: '[ApiController], [Http*], Minimal APIs, MapGroup, DataAnnotations' },
+  { name: 'Spring Boot', ecosystem: 'Java', signals: '@RestController, @*Mapping, DTOs & records, Jakarta Validation, @PreAuthorize' },
 ];
 
 export interface GeneratedFileNode {
